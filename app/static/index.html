@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Licensing Server | Professional Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/dashboard/style.css?v=7">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="toast-container"></div>
+    <!-- Login Screen -->
+    <div id="login-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100%;">
+        <div class="card" style="width: 400px; padding: 3rem;">
+            <div class="logo" style="justify-content: center; margin-bottom: 2rem;">
+                <i class="fas fa-shield-halved"></i>
+                <span>LicensingServer</span>
+            </div>
+            <h2 style="text-align: center; margin-bottom: 0.5rem; justify-content: center; border: none; padding-bottom: 0;">Acceso Restringido</h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem; font-size: 0.9rem;">Ingresa tu API Key de Administrador</p>
+            
+            <div class="form-group">
+                <input type="password" id="login-api-key" placeholder="••••••••••••" style="text-align: center; letter-spacing: 2px;">
+            </div>
+            <button class="btn" id="btn-login" style="width: 100%; justify-content: center;">Ingresar al Panel</button>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" style="display: none; width: 100%;">
+        <aside>
+            <div class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>LicensingServer</span>
+            </div>
+            <nav style="flex-grow: 1;">
+                <ul>
+                    <li id="nav-dashboard" class="active">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </li>
+                    <li id="nav-licenses">
+                        <i class="fas fa-key"></i>
+                        <span>Licencias</span>
+                    </li>
+                    <li id="nav-tenants">
+                        <i class="fas fa-users-viewfinder"></i>
+                        <span>Clientes</span>
+                    </li>
+                    <li id="nav-logs">
+                        <i class="fas fa-list-check"></i>
+                        <span>Logs de Actividad</span>
+                    </li>
+                    <li id="nav-hardware">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Blacklist Global</span>
+                    </li>
+                </ul>
+            </nav>
+            <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <button id="btn-logout" class="btn btn-secondary" style="width: 100%; border: none; color: var(--danger); justify-content: center;">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </button>
+            </div>
+        </aside>
+
+        <main>
+            <header>
+                <div>
+                    <h1 id="page-title">Gestión de Licencias</h1>
+                    <p style="color: var(--text-muted); font-size: 1.1rem;">Panel de control avanzado para la validación de software.</p>
+                </div>
+                <button class="btn" id="btn-generate">
+                    <i class="fas fa-plus"></i>
+                    Nueva Licencia
+                </button>
+            </header>
+            
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view-section">
+                <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    <div class="card stat-card">
+                        <div class="stat-icon" style="background: rgba(var(--primary-rgb), 0.1); color: var(--primary);"><i class="fas fa-key"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Total Licencias</span>
+                            <h3 class="stat-value" id="stat-total-licenses">--</h3>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-icon" style="background: rgba(var(--success-rgb), 0.1); color: var(--success);"><i class="fas fa-check-circle"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Activas</span>
+                            <h3 class="stat-value" id="stat-active-licenses">--</h3>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-icon" style="background: rgba(var(--warning-rgb), 0.1); color: var(--warning);"><i class="fas fa-users"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Clientes</span>
+                            <h3 class="stat-value" id="stat-total-tenants">--</h3>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-icon" style="background: rgba(var(--danger-rgb), 0.1); color: var(--danger);"><i class="fas fa-shield-virus"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Fallas (7d)</span>
+                            <h3 class="stat-value" id="stat-recent-validations">--</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div class="card" style="margin-bottom: 0;">
+                        <h2><i class="fas fa-chart-area"></i> Actividad de Validaciones (Últimos 7 días)</h2>
+                        <div style="height: 300px; position: relative;">
+                            <canvas id="validation-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card" style="margin-bottom: 0;">
+                        <h2><i class="fas fa-bolt"></i> Acciones Rápidas</h2>
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <button class="btn" style="width: 100%;" onclick="document.getElementById('nav-licenses').click(); document.getElementById('btn-generate').click();">
+                                <i class="fas fa-plus"></i> Generar Nueva Licencia
+                            </button>
+                            <button class="btn btn-secondary" style="width: 100%;" onclick="document.getElementById('nav-tenants').click(); document.getElementById('btn-new-tenant').click();">
+                                <i class="fas fa-user-plus"></i> Registrar Cliente
+                            </button>
+                            <button class="btn btn-secondary" style="width: 100%;" onclick="loadDashboardStats()">
+                                <i class="fas fa-sync-alt"></i> Actualizar Dashboard
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Licenses View -->
+            <div id="licenses-view" class="view-section" style="display: none;">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                        <h2 style="margin-bottom: 0;"><i class="fas fa-table-list"></i> Base de Datos de Licencias</h2>
+                        <div class="search-box" style="position: relative; width: 300px;">
+                            <i class="fas fa-search" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                            <input type="text" id="license-search" placeholder="Buscar por clave o cliente..." style="padding-left: 2.5rem; margin-bottom: 0;">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="licenses-table">
+                            <thead>
+                                <tr>
+                                    <th>Llave de Licencia</th>
+                                    <th>Cliente</th>
+                                    <th>Tipo</th>
+                                    <th>Estado</th>
+                                    <th>Vencimiento</th>
+                                    <th>Hardware Lock</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tenants View -->
+            <div id="tenants-view" class="view-section" style="display: none;">
+                <header style="margin-bottom: 2rem;">
+                    <div>
+                        <h2 style="border:none; padding:0; margin:0;"><i class="fas fa-address-book"></i> Directorio de Clientes</h2>
+                        <p style="color: var(--text-muted); margin-top: 0.5rem;">Gestiona la información de contacto y planes de tus clientes.</p>
+                    </div>
+                    <button class="btn" id="btn-new-tenant">
+                        <i class="fas fa-user-plus"></i>
+                        Nuevo Cliente
+                    </button>
+                </header>
+                <div class="card">
+                    <div class="table-container">
+                        <table id="tenants-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre Comercial</th>
+                                    <th>RFC / TaxID</th>
+                                    <th>Contacto</th>
+                                    <th>Nivel de Plan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs View -->
+            <div id="logs-view" class="view-section" style="display: none;">
+                <div class="card">
+                    <h2><i class="fas fa-shield-virus"></i> Logs de Seguridad y Validación</h2>
+                    <div class="table-container">
+                        <table id="logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>Llave Utilizada</th>
+                                    <th>Dirección IP</th>
+                                    <th>HWID Detectado</th>
+                                    <th>Resultado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Global Hardware View -->
+            <div id="hardware-view" class="view-section" style="display: none;">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+                        <h2><i class="fas fa-shield-alt"></i> Seguridad Global de Hardware</h2>
+                        <div class="search-bar" style="width:300px;">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="search-hardware" placeholder="Buscar HWID o Llave...">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="global-hardware-table">
+                            <thead>
+                                <tr>
+                                    <th>ID de Hardware (HWID)</th>
+                                    <th>Llave Relacionada</th>
+                                    <th>Última Actividad</th>
+                                    <th>Estado de Seguridad</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Generar Licencia -->
+    <div class="modal-overlay" id="generate-modal">
+        <div class="modal">
+            <h2 style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                <i class="fas fa-ticket-alt"></i> Nueva Llave
+            </h2>
+            <div class="form-group">
+                <label>ID del Cliente (Tenant)</label>
+                <input type="number" id="tenant-id" value="1">
+            </div>
+            <div class="form-group">
+                <label>Modelo de Licencia</label>
+                <select id="license-type">
+                    <option value="Vitalicia">Vitalicia (Lifetime)</option>
+                    <option value="Suscripción">Suscripción (Periódica)</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
+                <button class="btn" id="btn-submit" style="flex: 1;">Confirmar</button>
+                <button class="btn btn-secondary modal-close-btn" style="flex: 1;">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Cliente -->
+    <div class="modal-overlay" id="tenant-modal">
+        <div class="modal">
+            <h2 style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                <i class="fas fa-user-plus"></i> Registro de Cliente
+            </h2>
+            <div class="form-group">
+                <label>Nombre Comercial</label>
+                <input type="text" id="t-name" placeholder="Empresa S.A. de C.V.">
+            </div>
+            <div class="form-group">
+                <label>RFC / TaxID</label>
+                <input type="text" id="t-rfc" placeholder="ABC123456XYZ">
+            </div>
+            <div class="form-group">
+                <label>Correo de Contacto</label>
+                <input type="email" id="t-contact" placeholder="admin@empresa.com">
+            </div>
+            <div class="form-group">
+                <label>Nivel de Plan</label>
+                <select id="t-plan">
+                    <option value="1">Plan Básico</option>
+                    <option value="2">Plan Pro</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
+                <button class="btn" id="btn-submit-tenant" style="flex: 1;">Guardar Cliente</button>
+                <button class="btn btn-secondary modal-close-btn" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Historial de Equipos -->
+    <div class="modal-overlay" id="history-modal">
+        <div class="modal" style="width: 800px; max-width: 90vw;">
+            <h2 style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                <i class="fas fa-history"></i> Historial de Equipos Activados
+            </h2>
+            <div class="table-container">
+                <table id="history-table">
+                    <thead>
+                        <tr>
+                            <th>ID de Hardware (HWID)</th>
+                            <th>Primera Vez</th>
+                            <th>Última Vez</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 2rem;">
+                <button class="btn btn-secondary modal-close-btn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/dashboard/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+mariadb
+pydantic
+python-dotenv
+pyjwt[crypto]
+passlib[bcrypt]
+python-multipart
